@@ -1,0 +1,2 @@
+rootProject.name = 'nulveriq'
+include 'server:common', 'server:shop', 'server:issuer', 'server:carrier', 'server:provider', 'server:custodian'

@@ -1,0 +1,8 @@
+{
+  "name": "nulveriq-zk",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@digitalbazaar/bbs-signatures": "^3.1.0"
+  }
+}

@@ -1,0 +1,7 @@
+.data/
+.gradle/
+**/build/
+node_modules/
+web/dist/
+/video/
+*.log

@@ -1,0 +1,7 @@
+dependencies {
+    api 'org.springframework.boot:spring-boot-starter-webmvc'
+    api 'org.springframework.boot:spring-boot-starter-jdbc'
+    api 'com.nimbusds:nimbus-jose-jwt:10.11'
+    runtimeOnly 'com.h2database:h2'
+    implementation 'org.bouncycastle:bcprov-jdk18on:1.87'
+}
