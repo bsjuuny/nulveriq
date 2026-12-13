@@ -16,19 +16,20 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/api")
 public class CustodianController {
-    public record Request(String shopOrigin, String orderRef, String enc, String share) {}
+    public record Request(String shopOrigin, String orderRef, String enc, String share, String purpose) {}
+    public record Transition(String shopOrigin, String orderRef, String enc, String share, String purpose,
+                             KeyLifecycle.Action action, long epoch) {}
 
-    private final ReleaseService releases;
+    private final ApprovalBoundary approval;
     private final HpkeKey key;
     private final String carrierKey;
 
-    public CustodianController(ReleaseService releases, HpkeKey key, @Value("${nq.carrier-key}") String carrierKey) {
-        this.releases = releases;
+    public CustodianController(ApprovalBoundary approval, HpkeKey key, @Value("${nq.carrier-key}") String carrierKey) {
+        this.approval = approval;
         this.key = key;
         this.carrierKey = carrierKey;
     }
 
-    /** The wallet reads the key here, directly from the custodian. */
     @GetMapping("/public-key")
     public Map<String, String> publicKey() {
         return Map.of("publicKey", key.publicKey());
@@ -37,7 +38,22 @@ public class CustodianController {
     @PostMapping("/release")
     public Map<String, String> release(@RequestHeader(value = "X-Carrier-Key", required = false) String given,
             @RequestBody Request body) {
+        requireCarrier(given);
+        // Existing client has no purpose field; it can only request delivery, never return implicitly.
+        String purpose = body.purpose() == null ? "delivery" : body.purpose();
+        return Map.of("share", approval.release(body.shopOrigin(), body.orderRef(), purpose, body.enc(), body.share()));
+    }
+
+    @PostMapping("/lifecycle")
+    public Map<String, String> lifecycle(@RequestHeader(value = "X-Carrier-Key", required = false) String given,
+            @RequestBody Transition body) {
+        requireCarrier(given);
+        // Carrier credential permits requesting a transition, not authorizing it.
+        approval.transition(body.shopOrigin(), body.orderRef(), body.purpose(), body.action(), body.epoch(), body.enc(), body.share());
+        return Map.of("status", "applied");
+    }
+
+    private void requireCarrier(String given) {
         if (!Secrets.matches(carrierKey, given)) throw new ApiException(HttpStatus.UNAUTHORIZED, "carrier_required");
-        return Map.of("share", releases.release(body.shopOrigin(), body.orderRef(), body.enc(), body.share()));
     }
 }
